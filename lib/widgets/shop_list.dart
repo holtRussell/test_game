@@ -1,0 +1,297 @@
+import 'package:flutter/material.dart';
+
+import '../game/building_type.dart';
+import '../game/game_state.dart';
+
+/// Shop rows as animated containers that expand in place to show description and stats.
+class ShopList extends StatefulWidget {
+  const ShopList({super.key, required this.gameState});
+
+  final GameState gameState;
+
+  @override
+  State<ShopList> createState() => _ShopListState();
+}
+
+class _ShopListState extends State<ShopList> {
+  int? _expandedIndex;
+
+  static String _formatPoints(double n) {
+    if (n >= 1e9) return '${(n / 1e9).toStringAsFixed(1)}B';
+    if (n >= 1e6) return '${(n / 1e6).toStringAsFixed(1)}M';
+    if (n >= 1e3) return '${(n / 1e3).toStringAsFixed(1)}K';
+    return n >= 1 ? n.toStringAsFixed(0) : n.toStringAsFixed(1);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return ListView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: BuildingType.all.length,
+      itemBuilder: (context, index) {
+        final type = BuildingType.all[index];
+        final isExpanded = _expandedIndex == index;
+        return ListenableBuilder(
+          listenable: widget.gameState,
+          builder: (context, _) {
+            final unlocked = widget.gameState.isUnlocked(type);
+            final afford = widget.gameState.canAfford(type);
+            final count = widget.gameState.buildingCount(type);
+            final nextCost = widget.gameState.costOfNext(type);
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Material(
+                color: theme.colorScheme.surfaceContainerHighest.withValues(
+                  alpha: isExpanded ? 0.6 : 0.35,
+                ),
+                borderRadius: BorderRadius.circular(12),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () {
+                    setState(() {
+                      _expandedIndex = isExpanded ? null : index;
+                    });
+                  },
+                  borderRadius: BorderRadius.circular(12),
+                  child: AnimatedSize(
+                    duration: const Duration(milliseconds: 250),
+                    curve: Curves.easeInOut,
+                    alignment: Alignment.topCenter,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 48,
+                                height: 48,
+                                decoration: BoxDecoration(
+                                  color: theme.colorScheme.surfaceContainerHigh,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                alignment: Alignment.center,
+                                child: Icon(
+                                  type.icon,
+                                  size: 28,
+                                  color: unlocked
+                                      ? theme.colorScheme.primary
+                                      : theme.colorScheme.onSurface
+                                          .withValues(alpha: 0.4),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      type.displayName,
+                                      style: theme.textTheme.titleMedium?.copyWith(
+                                        fontWeight: FontWeight.w600,
+                                        color: unlocked
+                                            ? null
+                                            : theme.colorScheme.onSurface
+                                                .withValues(alpha: 0.5),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      'Owned: $count · Next: ${_formatPoints(nextCost)}',
+                                      style: theme.textTheme.bodySmall?.copyWith(
+                                        color: unlocked
+                                            ? theme.colorScheme.onSurfaceVariant
+                                            : theme.colorScheme.onSurface
+                                                .withValues(alpha: 0.5),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              FilledButton(
+                                onPressed: unlocked && afford
+                                    ? () => widget.gameState.buyBuilding(type)
+                                    : null,
+                                child: const Text('Buy'),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (isExpanded)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                            child: _BuildingDetailContent(
+                              buildingType: type,
+                              gameState: widget.gameState,
+                              formatPoints: _formatPoints,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+class _BuildingDetailContent extends StatelessWidget {
+  const _BuildingDetailContent({
+    required this.buildingType,
+    required this.gameState,
+    required this.formatPoints,
+  });
+
+  final BuildingType buildingType;
+  final GameState gameState;
+  final String Function(double) formatPoints;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: gameState,
+      builder: (context, _) {
+        final count = gameState.buildingCount(buildingType);
+        final totalFromType = count * buildingType.productionPerSecond;
+        final totalPps = gameState.totalProductionPerSecond;
+        final shareOfTotal =
+            totalPps > 0 ? (totalFromType / totalPps * 100) : 0.0;
+        final nextCost = gameState.costOfNext(buildingType);
+        final canAfford = gameState.canAfford(buildingType);
+        final unlocked = gameState.isUnlocked(buildingType);
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (count > 0) ...[
+              Wrap(
+                spacing: 4,
+                runSpacing: 4,
+                children: List.generate(
+                  count,
+                  (_) => Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.surfaceContainerHigh,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(
+                      buildingType.icon,
+                      size: 20,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+            Text(
+              buildingType.description,
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Statistics',
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+            ),
+            const SizedBox(height: 8),
+            _StatRow(
+              label: 'Owned',
+              value: '$count',
+            ),
+            _StatRow(
+              label: 'Production per unit',
+              value: '${formatPoints(buildingType.productionPerSecond)} / sec',
+            ),
+            _StatRow(
+              label: 'Total production',
+              value: '${formatPoints(totalFromType)} / sec',
+            ),
+            _StatRow(
+              label: 'Share of total production',
+              value: totalPps > 0 ? '${shareOfTotal.toStringAsFixed(1)}%' : '—',
+            ),
+            _StatRow(
+              label: 'Next purchase',
+              value: formatPoints(nextCost),
+            ),
+            if (unlocked) ...[
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                onPressed: canAfford
+                    ? () => gameState.buyBuilding(buildingType)
+                    : null,
+                icon: const Icon(Icons.add_shopping_cart, size: 18),
+                label: Text(
+                  canAfford
+                      ? 'Buy one (${formatPoints(nextCost)})'
+                      : 'Need ${formatPoints(nextCost)}',
+                ),
+                style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                ),
+              ),
+            ] else
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Text(
+                  'Unlock by owning one of the previous building type.',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _StatRow extends StatelessWidget {
+  const _StatRow({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+            ),
+          ),
+          const SizedBox(width: 16),
+          Text(
+            value,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+            textAlign: TextAlign.right,
+          ),
+        ],
+      ),
+    );
+  }
+}
