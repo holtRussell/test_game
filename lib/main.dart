@@ -7,6 +7,7 @@ void main() {
   runApp(const IdleClickerApp());
 }
 
+
 class IdleClickerApp extends StatefulWidget {
   const IdleClickerApp({super.key});
 
