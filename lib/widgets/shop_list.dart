@@ -17,6 +17,11 @@ class _ShopListState extends State<ShopList> {
   int? _expandedIndex;
 
   static String _formatPoints(double n) {
+    if (n >= 1e24) return '${(n / 1e24).toStringAsFixed(1)}Sp';
+    if (n >= 1e21) return '${(n / 1e21).toStringAsFixed(1)}Sx';
+    if (n >= 1e18) return '${(n / 1e18).toStringAsFixed(1)}Qn';
+    if (n >= 1e15) return '${(n / 1e15).toStringAsFixed(1)}Qd';
+    if (n >= 1e12) return '${(n / 1e12).toStringAsFixed(1)}T';
     if (n >= 1e9) return '${(n / 1e9).toStringAsFixed(1)}B';
     if (n >= 1e6) return '${(n / 1e6).toStringAsFixed(1)}M';
     if (n >= 1e3) return '${(n / 1e3).toStringAsFixed(1)}K';
@@ -26,20 +31,24 @@ class _ShopListState extends State<ShopList> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return ListView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: BuildingType.all.length,
-      itemBuilder: (context, index) {
-        final type = BuildingType.all[index];
-        final isExpanded = _expandedIndex == index;
-        return ListenableBuilder(
-          listenable: widget.gameState,
-          builder: (context, _) {
-            final unlocked = widget.gameState.isUnlocked(type);
+    return ListenableBuilder(
+      listenable: widget.gameState,
+      builder: (context, _) {
+        final visible = BuildingType.all
+            .where((t) => widget.gameState.isUnlocked(t))
+            .toList();
+        return ListView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: visible.length,
+          itemBuilder: (context, index) {
+            final type = visible[index];
+            final isExpanded = _expandedIndex == index;
             final afford = widget.gameState.canAfford(type);
             final count = widget.gameState.buildingCount(type);
             final nextCost = widget.gameState.costOfNext(type);
+            final isOwned = count >= 1;
+            final mutedColor = theme.colorScheme.onSurface.withValues(alpha: 0.5);
             return Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: Material(
@@ -78,10 +87,9 @@ class _ShopListState extends State<ShopList> {
                                 child: Icon(
                                   type.icon,
                                   size: 28,
-                                  color: unlocked
+                                  color: isOwned
                                       ? theme.colorScheme.primary
-                                      : theme.colorScheme.onSurface
-                                          .withValues(alpha: 0.4),
+                                      : mutedColor,
                                 ),
                               ),
                               const SizedBox(width: 12),
@@ -93,27 +101,25 @@ class _ShopListState extends State<ShopList> {
                                       type.displayName,
                                       style: theme.textTheme.titleMedium?.copyWith(
                                         fontWeight: FontWeight.w600,
-                                        color: unlocked
+                                        color: isOwned
                                             ? null
-                                            : theme.colorScheme.onSurface
-                                                .withValues(alpha: 0.5),
+                                            : mutedColor,
                                       ),
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
                                       'Owned: $count · Next: ${_formatPoints(nextCost)}',
                                       style: theme.textTheme.bodySmall?.copyWith(
-                                        color: unlocked
+                                        color: isOwned
                                             ? theme.colorScheme.onSurfaceVariant
-                                            : theme.colorScheme.onSurface
-                                                .withValues(alpha: 0.5),
+                                            : mutedColor,
                                       ),
                                     ),
                                   ],
                                 ),
                               ),
                               FilledButton(
-                                onPressed: unlocked && afford
+                                onPressed: afford
                                     ? () => widget.gameState.buyBuilding(type)
                                     : null,
                                 child: const Text('Buy'),

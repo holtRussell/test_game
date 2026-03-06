@@ -209,6 +209,11 @@ class GameScreen extends StatelessWidget {
   }
 
   static String _formatPoints(double n) {
+    if (n >= 1e24) return '${(n / 1e24).toStringAsFixed(1)}Sp';
+    if (n >= 1e21) return '${(n / 1e21).toStringAsFixed(1)}Sx';
+    if (n >= 1e18) return '${(n / 1e18).toStringAsFixed(1)}Qn';
+    if (n >= 1e15) return '${(n / 1e15).toStringAsFixed(1)}Qd';
+    if (n >= 1e12) return '${(n / 1e12).toStringAsFixed(1)}T';
     if (n >= 1e9) return '${(n / 1e9).toStringAsFixed(1)}B';
     if (n >= 1e6) return '${(n / 1e6).toStringAsFixed(1)}M';
     if (n >= 1e3) return '${(n / 1e3).toStringAsFixed(1)}K';
