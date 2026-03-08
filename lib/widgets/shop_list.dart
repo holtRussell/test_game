@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../game/building_type.dart';
 import '../game/game_state.dart';
+import '../game/upgrade.dart';
 
 /// Shop rows as animated containers that expand in place to show description and stats.
 class ShopList extends StatefulWidget {
@@ -166,13 +167,20 @@ class _BuildingDetailContent extends StatelessWidget {
       listenable: gameState,
       builder: (context, _) {
         final count = gameState.buildingCount(buildingType);
-        final totalFromType = count * buildingType.productionPerSecond;
+        final totalFromType = gameState.productionFromBuilding(buildingType);
         final totalPps = gameState.totalProductionPerSecond;
         final shareOfTotal =
             totalPps > 0 ? (totalFromType / totalPps * 100) : 0.0;
         final nextCost = gameState.costOfNext(buildingType);
         final canAfford = gameState.canAfford(buildingType);
         final unlocked = gameState.isUnlocked(buildingType);
+        final upgradesForBuilding = Upgrade.forBuilding(buildingType.id);
+        final purchasedUpgrades = upgradesForBuilding
+            .where((u) => gameState.hasUpgrade(u.id))
+            .toList();
+        final availableUpgrades = upgradesForBuilding
+            .where((u) => !gameState.hasUpgrade(u.id) && gameState.isUpgradeUnlocked(u))
+            .toList();
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -205,6 +213,53 @@ class _BuildingDetailContent extends StatelessWidget {
               buildingType.description,
               style: Theme.of(context).textTheme.bodyMedium,
             ),
+            if (purchasedUpgrades.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              ...purchasedUpgrades.map(
+                (u) => Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(
+                    u.description,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.primary,
+                          fontStyle: FontStyle.italic,
+                        ),
+                  ),
+                ),
+              ),
+            ],
+            if (count >= 1 && availableUpgrades.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text(
+                'Level Up',
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+              ),
+              const SizedBox(height: 8),
+              ...availableUpgrades.map(
+                (u) => Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          u.name,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ),
+                      FilledButton(
+                        onPressed: gameState.canAffordUpgrade(u)
+                            ? () => gameState.buyUpgrade(u)
+                            : null,
+                        child: Text(formatPoints(u.cost)),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
             const SizedBox(height: 16),
             Text(
               'Statistics',

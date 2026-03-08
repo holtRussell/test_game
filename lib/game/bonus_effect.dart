@@ -1,5 +1,3 @@
-import 'package:flutter/foundation.dart';
-
 /// Type of bonus effect from clicking a golden cookie.
 enum BonusEffectType {
   /// 7× production for 26 seconds (Cookie Clicker "Frenzy").

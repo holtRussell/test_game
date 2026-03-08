@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import 'bonus_effect.dart';
 import 'building_type.dart';
+import 'upgrade.dart';
 
 const int _tickIntervalMs = 100; // 10 FPS
 const double _maxDeltaSeconds = 1.0;
@@ -29,6 +30,7 @@ class GameState extends ChangeNotifier {
 
   double _points = 0;
   final Map<BuildingType, int> _buildingCounts = {};
+  final Set<String> _purchasedUpgradeIds = {};
   Timer? _timer;
   DateTime _lastTick = DateTime.now();
 
@@ -36,7 +38,6 @@ class GameState extends ChangeNotifier {
   bool _bonusCookieVisible = false;
   double _bonusCookieFractionX = 0.5;
   double _bonusCookieFractionY = 0.5;
-  DateTime? _bonusCookieExpiresAt;
   Timer? _bonusCookieHideTimer;
   Timer? _bonusCookieSpawnTimer;
 
@@ -74,13 +75,60 @@ class GameState extends ChangeNotifier {
 
   double get points => _points;
 
-  /// Total points per second from all owned buildings.
+  bool hasUpgrade(String upgradeId) => _purchasedUpgradeIds.contains(upgradeId);
+
+  bool canAffordUpgrade(Upgrade upgrade) => _points >= upgrade.cost;
+
+  /// Whether this upgrade is available to buy (unlock conditions met). Cookie Clicker: must own enough buildings.
+  bool isUpgradeUnlocked(Upgrade upgrade) {
+    final building = BuildingType.all.where((b) => b.id == upgrade.buildingId).firstOrNull;
+    if (building == null) return false;
+    if (buildingCount(building) < upgrade.minBuildingCount) return false;
+    if (upgrade.minOtherBuildingId != null && upgrade.minOtherCount != null) {
+      final other = BuildingType.all.where((b) => b.id == upgrade.minOtherBuildingId).firstOrNull;
+      if (other == null || buildingCount(other) < upgrade.minOtherCount!) return false;
+    }
+    return true;
+  }
+
+  void buyUpgrade(Upgrade upgrade) {
+    if (_purchasedUpgradeIds.contains(upgrade.id)) return;
+    if (_points < upgrade.cost) return;
+    if (!isUpgradeUnlocked(upgrade)) return;
+    final building = BuildingType.all.where((b) => b.id == upgrade.buildingId).firstOrNull;
+    if (building == null || buildingCount(building) < 1) return;
+    _points -= upgrade.cost;
+    _purchasedUpgradeIds.add(upgrade.id);
+    notifyListeners();
+  }
+
+  /// Effective production per second from one building type (after self and cross upgrades).
+  double productionFromBuilding(BuildingType type) {
+    final count = buildingCount(type);
+    if (count <= 0) return 0;
+    double selfMult = 1.0;
+    for (final u in Upgrade.all) {
+      if (u.buildingId == type.id && _purchasedUpgradeIds.contains(u.id)) {
+        selfMult *= u.selfMultiplier;
+      }
+    }
+    double base = type.productionPerSecond * count * selfMult;
+    for (final u in Upgrade.all) {
+      if (!_purchasedUpgradeIds.contains(u.id)) continue;
+      if (u.boostTargetBuildingId != type.id || u.boostPercentPerSource == null) continue;
+      final source = BuildingType.all.where((b) => b.id == u.buildingId).firstOrNull;
+      if (source == null) continue;
+      final sourceCount = buildingCount(source);
+      base *= (1 + sourceCount * u.boostPercentPerSource!);
+    }
+    return base;
+  }
+
+  /// Total points per second from all owned buildings (with upgrades).
   double get totalProductionPerSecond {
     double total = 0;
-    for (final entry in _buildingCounts.entries) {
-      if (entry.value > 0) {
-        total += entry.key.productionPerSecond * entry.value;
-      }
+    for (final type in BuildingType.all) {
+      total += productionFromBuilding(type);
     }
     return total;
   }
@@ -104,9 +152,34 @@ class GameState extends ChangeNotifier {
     return buildingCount(previous) >= 1;
   }
 
-  /// Add points from one tap. Base 1 per tap; multiplied by active effects (e.g. Click frenzy).
+  /// Cookies gained per click (base + Cursor upgrades: first 3 double click, Thousand Fingers + later add per non-Cursor building).
+  double get cookiesPerClick {
+    double base = 1.0;
+    for (var t = 1; t <= 3; t++) {
+      if (_purchasedUpgradeIds.contains('cursor_tier_$t')) base *= 2.0;
+    }
+    int nonCursorBuildings = 0;
+    final cursorType = BuildingType.all.where((b) => b.id == 'cursor').firstOrNull;
+    if (cursorType != null) {
+      for (final type in BuildingType.all) {
+        if (type.id != 'cursor') nonCursorBuildings += buildingCount(type);
+      }
+    }
+    double fingerBonus = 0.0;
+    if (_purchasedUpgradeIds.contains('cursor_tier_4')) {
+      fingerBonus = 0.1 * nonCursorBuildings;
+      if (_purchasedUpgradeIds.contains('cursor_tier_5')) fingerBonus *= 5;
+      if (_purchasedUpgradeIds.contains('cursor_tier_6')) fingerBonus *= 10;
+      for (var t = 7; t <= 15; t++) {
+        if (_purchasedUpgradeIds.contains('cursor_tier_$t')) fingerBonus *= 20;
+      }
+    }
+    return (base + fingerBonus) * tapMultiplier;
+  }
+
+  /// Add points from one tap. Uses cookiesPerClick (Cursor upgrades + Click frenzy).
   void tap() {
-    _points += 1 * tapMultiplier;
+    _points += cookiesPerClick;
     notifyListeners();
   }
 
@@ -116,7 +189,6 @@ class GameState extends ChangeNotifier {
     _bonusCookieVisible = false;
     _bonusCookieHideTimer?.cancel();
     _bonusCookieHideTimer = null;
-    _bonusCookieExpiresAt = null;
 
     final effect = _pickRandomEffect();
     _lastEffectName = effect.displayName;
@@ -162,10 +234,8 @@ class GameState extends ChangeNotifier {
         _bonusCookieVisible = true;
         _bonusCookieFractionX = 0.15 + Random().nextDouble() * 0.7;
         _bonusCookieFractionY = 0.15 + Random().nextDouble() * 0.5;
-        _bonusCookieExpiresAt = DateTime.now().add(const Duration(seconds: _bonusCookieLifetimeSeconds));
         _bonusCookieHideTimer = Timer(const Duration(seconds: _bonusCookieLifetimeSeconds), () {
           _bonusCookieVisible = false;
-          _bonusCookieExpiresAt = null;
           _bonusCookieHideTimer = null;
           _scheduleNextBonusCookie();
           notifyListeners();

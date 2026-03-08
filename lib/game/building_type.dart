@@ -96,113 +96,113 @@ class BuildingType {
       baseCost: 330e6,
       productionPerSecond: 44000,
     ),
-    BuildingType(
-      id: 'shipment',
-      displayName: 'Shipment',
-      description: 'Ships deliver cookies from distant bakeries. '
-          'Global supply chains keep the cookie flow unstoppable.',
-      icon: Icons.local_shipping,
-      baseCost: 5.1e9,
-      productionPerSecond: 260000,
-    ),
-    BuildingType(
-      id: 'alchemy_lab',
-      displayName: 'Alchemy Lab',
-      description: 'Turn lead into cookies—or at least sugar into gold. '
-          'Alchemists have perfected the cookie transmutation formula.',
-      icon: Icons.science,
-      baseCost: 75e9,
-      productionPerSecond: 1.6e6,
-    ),
-    BuildingType(
-      id: 'portal',
-      displayName: 'Portal',
-      description: 'Opens rifts to cookie-rich dimensions. '
-          'Infinite parallel universes mean infinite cookie potential.',
-      icon: Icons.public,
-      baseCost: 1e12,
-      productionPerSecond: 10e6,
-    ),
-    BuildingType(
-      id: 'time_machine',
-      displayName: 'Time Machine',
-      description: 'Borrow cookies from the past and future. '
-          'Temporal arbitrage keeps production flowing across the ages.',
-      icon: Icons.access_time,
-      baseCost: 14e12,
-      productionPerSecond: 65e6,
-    ),
-    BuildingType(
-      id: 'antimatter_condenser',
-      displayName: 'Antimatter Condenser',
-      description: 'Condenses antimatter into cookie matter. '
-          'Particle physics has never been so delicious.',
-      icon: Icons.precision_manufacturing,
-      baseCost: 170e12,
-      productionPerSecond: 430e6,
-    ),
-    BuildingType(
-      id: 'prism',
-      displayName: 'Prism',
-      description: 'Bends light into cookies through crystallized sugar. '
-          'Rainbow cookies flow from every spectrum.',
-      icon: Icons.light_mode,
-      baseCost: 2.1e15,
-      productionPerSecond: 2.9e9,
-    ),
-    BuildingType(
-      id: 'chancemaker',
-      displayName: 'Chancemaker',
-      description: 'Gambles with reality to summon cookies from possibility. '
-          'Every quantum fluctuation might yield a cookie.',
-      icon: Icons.casino,
-      baseCost: 26e15,
-      productionPerSecond: 21e9,
-    ),
-    BuildingType(
-      id: 'fractal_engine',
-      displayName: 'Fractal Engine',
-      description: 'Recursive cookie generation at infinite scale. '
-          'Each engine contains smaller engines, each producing cookies.',
-      icon: Icons.extension,
-      baseCost: 310e15,
-      productionPerSecond: 150e9,
-    ),
-    BuildingType(
-      id: 'javascript_console',
-      displayName: 'Javascript Console',
-      description: 'Runs cookie-generating scripts in the void. '
-          'The original Cookie Clicker runs here, in spirit.',
-      icon: Icons.code,
-      baseCost: 71e18,
-      productionPerSecond: 1.1e12,
-    ),
-    BuildingType(
-      id: 'idleverse',
-      displayName: 'Idleverse',
-      description: 'A universe that exists only to bake cookies while you\'re away. '
-          'Idle games within idle games.',
-      icon: Icons.language,
-      baseCost: 12e21,
-      productionPerSecond: 8.3e12,
-    ),
-    BuildingType(
-      id: 'cortex_baker',
-      displayName: 'Cortex Baker',
-      description: 'Neural networks that dream of cookies and bake them into reality. '
-          'AI-powered pastry at its finest.',
-      icon: Icons.psychology,
-      baseCost: 1.9e24,
-      productionPerSecond: 64e12,
-    ),
-    BuildingType(
-      id: 'you',
-      displayName: 'You',
-      description: 'The final building: you, clicking and baking across time. '
-          'The ultimate cookie producer is the one playing the game.',
-      icon: Icons.person,
-      baseCost: 540e24,
-      productionPerSecond: 510e12,
-    ),
+    // BuildingType(
+    //   id: 'shipment',
+    //   displayName: 'Shipment',
+    //   description: 'Ships deliver cookies from distant bakeries. '
+    //       'Global supply chains keep the cookie flow unstoppable.',
+    //   icon: Icons.local_shipping,
+    //   baseCost: 5.1e9,
+    //   productionPerSecond: 260000,
+    // ),
+    // BuildingType(
+    //   id: 'alchemy_lab',
+    //   displayName: 'Alchemy Lab',
+    //   description: 'Turn lead into cookies—or at least sugar into gold. '
+    //       'Alchemists have perfected the cookie transmutation formula.',
+    //   icon: Icons.science,
+    //   baseCost: 75e9,
+    //   productionPerSecond: 1.6e6,
+    // ),
+    // BuildingType(
+    //   id: 'portal',
+    //   displayName: 'Portal',
+    //   description: 'Opens rifts to cookie-rich dimensions. '
+    //       'Infinite parallel universes mean infinite cookie potential.',
+    //   icon: Icons.public,
+    //   baseCost: 1e12,
+    //   productionPerSecond: 10e6,
+    // ),
+    // BuildingType(
+    //   id: 'time_machine',
+    //   displayName: 'Time Machine',
+    //   description: 'Borrow cookies from the past and future. '
+    //       'Temporal arbitrage keeps production flowing across the ages.',
+    //   icon: Icons.access_time,
+    //   baseCost: 14e12,
+    //   productionPerSecond: 65e6,
+    // ),
+    // BuildingType(
+    //   id: 'antimatter_condenser',
+    //   displayName: 'Antimatter Condenser',
+    //   description: 'Condenses antimatter into cookie matter. '
+    //       'Particle physics has never been so delicious.',
+    //   icon: Icons.precision_manufacturing,
+    //   baseCost: 170e12,
+    //   productionPerSecond: 430e6,
+    // ),
+    // BuildingType(
+    //   id: 'prism',
+    //   displayName: 'Prism',
+    //   description: 'Bends light into cookies through crystallized sugar. '
+    //       'Rainbow cookies flow from every spectrum.',
+    //   icon: Icons.light_mode,
+    //   baseCost: 2.1e15,
+    //   productionPerSecond: 2.9e9,
+    // ),
+    // BuildingType(
+    //   id: 'chancemaker',
+    //   displayName: 'Chancemaker',
+    //   description: 'Gambles with reality to summon cookies from possibility. '
+    //       'Every quantum fluctuation might yield a cookie.',
+    //   icon: Icons.casino,
+    //   baseCost: 26e15,
+    //   productionPerSecond: 21e9,
+    // ),
+    // BuildingType(
+    //   id: 'fractal_engine',
+    //   displayName: 'Fractal Engine',
+    //   description: 'Recursive cookie generation at infinite scale. '
+    //       'Each engine contains smaller engines, each producing cookies.',
+    //   icon: Icons.extension,
+    //   baseCost: 310e15,
+    //   productionPerSecond: 150e9,
+    // ),
+    // BuildingType(
+    //   id: 'javascript_console',
+    //   displayName: 'Javascript Console',
+    //   description: 'Runs cookie-generating scripts in the void. '
+    //       'The original Cookie Clicker runs here, in spirit.',
+    //   icon: Icons.code,
+    //   baseCost: 71e18,
+    //   productionPerSecond: 1.1e12,
+    // ),
+    // BuildingType(
+    //   id: 'idleverse',
+    //   displayName: 'Idleverse',
+    //   description: 'A universe that exists only to bake cookies while you\'re away. '
+    //       'Idle games within idle games.',
+    //   icon: Icons.language,
+    //   baseCost: 12e21,
+    //   productionPerSecond: 8.3e12,
+    // ),
+    // BuildingType(
+    //   id: 'cortex_baker',
+    //   displayName: 'Cortex Baker',
+    //   description: 'Neural networks that dream of cookies and bake them into reality. '
+    //       'AI-powered pastry at its finest.',
+    //   icon: Icons.psychology,
+    //   baseCost: 1.9e24,
+    //   productionPerSecond: 64e12,
+    // ),
+    // BuildingType(
+    //   id: 'you',
+    //   displayName: 'You',
+    //   description: 'The final building: you, clicking and baking across time. '
+    //       'The ultimate cookie producer is the one playing the game.',
+    //   icon: Icons.person,
+    //   baseCost: 540e24,
+    //   productionPerSecond: 510e12,
+    // ),
   ];
 }
