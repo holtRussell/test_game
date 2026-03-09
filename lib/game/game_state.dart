@@ -1,11 +1,17 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'bonus_effect.dart';
 import 'building_type.dart';
 import 'upgrade.dart';
+
+const String _keyPoints = 'points';
+const String _keyBuildingCounts = 'building_counts';
+const String _keyUpgrades = 'upgrades';
 
 const int _tickIntervalMs = 100; // 10 FPS
 const double _maxDeltaSeconds = 1.0;
@@ -26,6 +32,58 @@ class GameState extends ChangeNotifier {
       (_) => _onTick(),
     );
     _scheduleNextBonusCookie();
+  }
+
+  /// Load saved points, building counts, and upgrades from local storage.
+  Future<void> loadFromStorage() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final points = prefs.getDouble(_keyPoints);
+      if (points != null) _points = points;
+
+      final countsJson = prefs.getString(_keyBuildingCounts);
+      if (countsJson != null) {
+        final decoded = jsonDecode(countsJson) as Map<String, dynamic>?;
+        if (decoded != null) {
+          for (final type in BuildingType.all) {
+            final v = decoded[type.id];
+            if (v is int && v > 0) _buildingCounts[type] = v;
+          }
+        }
+      }
+
+      final upgradesJson = prefs.getString(_keyUpgrades);
+      if (upgradesJson != null) {
+        final decoded = jsonDecode(upgradesJson) as List<dynamic>?;
+        if (decoded != null) {
+          _purchasedUpgradeIds.clear();
+          for (final id in decoded) {
+            if (id is String) _purchasedUpgradeIds.add(id);
+          }
+        }
+      }
+      notifyListeners();
+    } catch (_) {
+      // Corrupt or missing data: keep default state
+    }
+  }
+
+  /// Persist points, building counts, and upgrades to local storage.
+  Future<void> saveToStorage() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setDouble(_keyPoints, _points);
+
+      final counts = <String, int>{};
+      for (final type in BuildingType.all) {
+        final c = _buildingCounts[type] ?? 0;
+        if (c > 0) counts[type.id] = c;
+      }
+      await prefs.setString(_keyBuildingCounts, jsonEncode(counts));
+      await prefs.setString(_keyUpgrades, jsonEncode(_purchasedUpgradeIds.toList()));
+    } catch (_) {
+      // Ignore save errors
+    }
   }
 
   double _points = 0;
@@ -99,6 +157,7 @@ class GameState extends ChangeNotifier {
     if (building == null || buildingCount(building) < 1) return;
     _points -= upgrade.cost;
     _purchasedUpgradeIds.add(upgrade.id);
+    saveToStorage();
     notifyListeners();
   }
 
@@ -251,6 +310,7 @@ class GameState extends ChangeNotifier {
     final cost = costOfNext(type);
     _points -= cost;
     _buildingCounts[type] = (buildingCount(type) + 1);
+    saveToStorage();
     notifyListeners();
   }
 

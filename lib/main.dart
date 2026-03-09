@@ -16,19 +16,31 @@ class IdleClickerApp extends StatefulWidget {
   State<IdleClickerApp> createState() => _IdleClickerAppState();
 }
 
-class _IdleClickerAppState extends State<IdleClickerApp> {
+class _IdleClickerAppState extends State<IdleClickerApp>
+    with WidgetsBindingObserver {
   late final GameState _gameState;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _gameState = GameState();
+    _gameState.loadFromStorage();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _gameState.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    super.didChangeAppLifecycleState(state);
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.inactive) {
+      _gameState.saveToStorage();
+    }
   }
 
   @override
