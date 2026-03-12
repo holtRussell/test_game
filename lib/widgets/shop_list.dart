@@ -274,7 +274,9 @@ class _BuildingDetailContent extends StatelessWidget {
             ),
             _StatRow(
               label: 'Production per unit',
-              value: '${formatPoints(buildingType.productionPerSecond)} / sec',
+              value: count > 0
+                  ? '${formatPoints(totalFromType / count)} / sec'
+                  : '${formatPoints(buildingType.productionPerSecond)} / sec (base)',
             ),
             _StatRow(
               label: 'Total production',

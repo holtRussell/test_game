@@ -124,7 +124,7 @@ class GameScreen extends StatelessWidget {
                                         ],
                                       ),
                                       child: Icon(
-                                        Icons.cookie,
+                                        Icons.diamond_sharp,
                                         size: 80,
                                         color: Theme.of(context).colorScheme.onPrimaryContainer,
                                       ),
