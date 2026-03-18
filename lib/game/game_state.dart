@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import 'bonus_effect.dart';
 import 'building_type.dart';
+import 'game_persistence.dart';
 import 'upgrade.dart';
 
 const int _tickIntervalMs = 100; // 10 FPS
@@ -13,20 +14,26 @@ const double _maxDeltaSeconds = 1.0;
 /// Min/max seconds until next bonus cookie can spawn (Cookie Clicker–style).
 const int _bonusCookieSpawnMinSeconds = 45;
 const int _bonusCookieSpawnMaxSeconds = 105;
+
 /// How long the bonus cookie stays on screen before disappearing.
 const int _bonusCookieLifetimeSeconds = 12;
 
-/// Single source of truth for points, building counts, and passive income.
-/// Notifies listeners so UI stays in sync.
 class GameState extends ChangeNotifier {
-  GameState() {
+  GameState({GamePersistence? persistence}) : _persistence = persistence {
     _lastTick = DateTime.now();
     _timer = Timer.periodic(
       const Duration(milliseconds: _tickIntervalMs),
       (_) => _onTick(),
     );
     _scheduleNextBonusCookie();
+    _startAutoSave();
   }
+
+  final GamePersistence? _persistence;
+  Timer? _autoSaveTimer;
+  bool _isLoading = false;
+
+  static const Duration _autoSaveInterval = Duration(seconds: 30);
 
   double _points = 0;
   final Map<BuildingType, int> _buildingCounts = {};
@@ -81,12 +88,17 @@ class GameState extends ChangeNotifier {
 
   /// Whether this upgrade is available to buy (unlock conditions met). Cookie Clicker: must own enough buildings.
   bool isUpgradeUnlocked(Upgrade upgrade) {
-    final building = BuildingType.all.where((b) => b.id == upgrade.buildingId).firstOrNull;
+    final building = BuildingType.all
+        .where((b) => b.id == upgrade.buildingId)
+        .firstOrNull;
     if (building == null) return false;
     if (buildingCount(building) < upgrade.minBuildingCount) return false;
     if (upgrade.minOtherBuildingId != null && upgrade.minOtherCount != null) {
-      final other = BuildingType.all.where((b) => b.id == upgrade.minOtherBuildingId).firstOrNull;
-      if (other == null || buildingCount(other) < upgrade.minOtherCount!) return false;
+      final other = BuildingType.all
+          .where((b) => b.id == upgrade.minOtherBuildingId)
+          .firstOrNull;
+      if (other == null || buildingCount(other) < upgrade.minOtherCount!)
+        return false;
     }
     return true;
   }
@@ -95,7 +107,9 @@ class GameState extends ChangeNotifier {
     if (_purchasedUpgradeIds.contains(upgrade.id)) return;
     if (_points < upgrade.cost) return;
     if (!isUpgradeUnlocked(upgrade)) return;
-    final building = BuildingType.all.where((b) => b.id == upgrade.buildingId).firstOrNull;
+    final building = BuildingType.all
+        .where((b) => b.id == upgrade.buildingId)
+        .firstOrNull;
     if (building == null || buildingCount(building) < 1) return;
     _points -= upgrade.cost;
     _purchasedUpgradeIds.add(upgrade.id);
@@ -115,8 +129,11 @@ class GameState extends ChangeNotifier {
     double base = type.productionPerSecond * count * selfMult;
     for (final u in Upgrade.all) {
       if (!_purchasedUpgradeIds.contains(u.id)) continue;
-      if (u.boostTargetBuildingId != type.id || u.boostPercentPerSource == null) continue;
-      final source = BuildingType.all.where((b) => b.id == u.buildingId).firstOrNull;
+      if (u.boostTargetBuildingId != type.id || u.boostPercentPerSource == null)
+        continue;
+      final source = BuildingType.all
+          .where((b) => b.id == u.buildingId)
+          .firstOrNull;
       if (source == null) continue;
       final sourceCount = buildingCount(source);
       base *= (1 + sourceCount * u.boostPercentPerSource!);
@@ -159,7 +176,9 @@ class GameState extends ChangeNotifier {
       if (_purchasedUpgradeIds.contains('cursor_tier_$t')) base *= 2.0;
     }
     int nonCursorBuildings = 0;
-    final cursorType = BuildingType.all.where((b) => b.id == 'cursor').firstOrNull;
+    final cursorType = BuildingType.all
+        .where((b) => b.id == 'cursor')
+        .firstOrNull;
     if (cursorType != null) {
       for (final type in BuildingType.all) {
         if (type.id != 'cursor') nonCursorBuildings += buildingCount(type);
@@ -202,10 +221,14 @@ class GameState extends ChangeNotifier {
 
     switch (effect.type) {
       case BonusEffectType.frenzy:
-        _frenzyExpiresAt = now.add(Duration(seconds: BonusEffect.frenzy.durationSeconds));
+        _frenzyExpiresAt = now.add(
+          Duration(seconds: BonusEffect.frenzy.durationSeconds),
+        );
         break;
       case BonusEffectType.clickFrenzy:
-        _clickFrenzyExpiresAt = now.add(Duration(seconds: BonusEffect.clickFrenzy.durationSeconds));
+        _clickFrenzyExpiresAt = now.add(
+          Duration(seconds: BonusEffect.clickFrenzy.durationSeconds),
+        );
         break;
       case BonusEffectType.lucky:
         final pps = totalProductionPerSecond;
@@ -222,24 +245,33 @@ class GameState extends ChangeNotifier {
     final roll = Random().nextDouble();
     if (roll < 0.33) return BonusEffect.frenzy;
     if (roll < 0.66) return BonusEffect.clickFrenzy;
-    return const BonusEffect(type: BonusEffectType.lucky, displayName: 'Lucky!');
+    return const BonusEffect(
+      type: BonusEffectType.lucky,
+      displayName: 'Lucky!',
+    );
   }
 
   void _scheduleNextBonusCookie() {
     _bonusCookieSpawnTimer?.cancel();
-    final seconds = _bonusCookieSpawnMinSeconds +
-        Random().nextInt(_bonusCookieSpawnMaxSeconds - _bonusCookieSpawnMinSeconds + 1);
+    final seconds =
+        _bonusCookieSpawnMinSeconds +
+        Random().nextInt(
+          _bonusCookieSpawnMaxSeconds - _bonusCookieSpawnMinSeconds + 1,
+        );
     _bonusCookieSpawnTimer = Timer(Duration(seconds: seconds), () {
       if (!_bonusCookieVisible) {
         _bonusCookieVisible = true;
         _bonusCookieFractionX = 0.15 + Random().nextDouble() * 0.7;
         _bonusCookieFractionY = 0.15 + Random().nextDouble() * 0.5;
-        _bonusCookieHideTimer = Timer(const Duration(seconds: _bonusCookieLifetimeSeconds), () {
-          _bonusCookieVisible = false;
-          _bonusCookieHideTimer = null;
-          _scheduleNextBonusCookie();
-          notifyListeners();
-        });
+        _bonusCookieHideTimer = Timer(
+          const Duration(seconds: _bonusCookieLifetimeSeconds),
+          () {
+            _bonusCookieVisible = false;
+            _bonusCookieHideTimer = null;
+            _scheduleNextBonusCookie();
+            notifyListeners();
+          },
+        );
         notifyListeners();
       }
     });
@@ -256,14 +288,96 @@ class GameState extends ChangeNotifier {
 
   void _onTick() {
     final now = DateTime.now();
-    double deltaSeconds =
-        now.difference(_lastTick).inMilliseconds / 1000.0;
+    double deltaSeconds = now.difference(_lastTick).inMilliseconds / 1000.0;
     _lastTick = now;
     if (deltaSeconds > _maxDeltaSeconds) deltaSeconds = _maxDeltaSeconds;
-    final income = totalProductionPerSecond * productionMultiplier * deltaSeconds;
+    final income =
+        totalProductionPerSecond * productionMultiplier * deltaSeconds;
     if (income > 0) {
       _points += income;
       notifyListeners();
+    }
+  }
+
+  void _startAutoSave() {
+    _autoSaveTimer?.cancel();
+    _autoSaveTimer = Timer.periodic(_autoSaveInterval, (_) => save());
+  }
+
+  Future<void> save() async {
+    if (_persistence == null || _isLoading) return;
+    final data = toJson();
+    await _persistence!.saveGame(data);
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'points': _points,
+      'buildingCounts': _buildingCounts.map(
+        (key, value) => MapEntry(key.id, value),
+      ),
+      'purchasedUpgradeIds': _purchasedUpgradeIds.toList(),
+      'frenzyExpiresAt': _frenzyExpiresAt?.millisecondsSinceEpoch,
+      'clickFrenzyExpiresAt': _clickFrenzyExpiresAt?.millisecondsSinceEpoch,
+      'lastTick': _lastTick.millisecondsSinceEpoch,
+      'bonusCookieVisible': _bonusCookieVisible,
+      'bonusCookieFractionX': _bonusCookieFractionX,
+      'bonusCookieFractionY': _bonusCookieFractionY,
+    };
+  }
+
+  Future<void> loadFromJson(Map<String, dynamic> data) async {
+    _isLoading = true;
+    try {
+      _points = (data['points'] as num?)?.toDouble() ?? 0;
+      _buildingCounts.clear();
+      final buildingCountsData =
+          data['buildingCounts'] as Map<String, dynamic>?;
+      if (buildingCountsData != null) {
+        for (final entry in buildingCountsData.entries) {
+          final type = BuildingType.all
+              .where((b) => b.id == entry.key)
+              .firstOrNull;
+          if (type != null) {
+            _buildingCounts[type] = (entry.value as num).toInt();
+          }
+        }
+      }
+      _purchasedUpgradeIds.clear();
+      final upgradeIds = data['purchasedUpgradeIds'] as List<dynamic>?;
+      if (upgradeIds != null) {
+        _purchasedUpgradeIds.addAll(upgradeIds.cast<String>());
+      }
+      final frenzyMs = data['frenzyExpiresAt'] as int?;
+      _frenzyExpiresAt = frenzyMs != null
+          ? DateTime.fromMillisecondsSinceEpoch(frenzyMs)
+          : null;
+      final clickFrenzyMs = data['clickFrenzyExpiresAt'] as int?;
+      _clickFrenzyExpiresAt = clickFrenzyMs != null
+          ? DateTime.fromMillisecondsSinceEpoch(clickFrenzyMs)
+          : null;
+      final lastTickMs = data['lastTick'] as int?;
+      _lastTick = lastTickMs != null
+          ? DateTime.fromMillisecondsSinceEpoch(lastTickMs)
+          : DateTime.now();
+      _bonusCookieVisible = data['bonusCookieVisible'] as bool? ?? false;
+      _bonusCookieFractionX =
+          (data['bonusCookieFractionX'] as num?)?.toDouble() ?? 0.5;
+      _bonusCookieFractionY =
+          (data['bonusCookieFractionY'] as num?)?.toDouble() ?? 0.5;
+
+      final now = DateTime.now();
+      if (_frenzyExpiresAt != null && now.isAfter(_frenzyExpiresAt!)) {
+        _frenzyExpiresAt = null;
+      }
+      if (_clickFrenzyExpiresAt != null &&
+          now.isAfter(_clickFrenzyExpiresAt!)) {
+        _clickFrenzyExpiresAt = null;
+      }
+
+      notifyListeners();
+    } finally {
+      _isLoading = false;
     }
   }
 
@@ -273,6 +387,8 @@ class GameState extends ChangeNotifier {
     _bonusCookieHideTimer?.cancel();
     _bonusCookieSpawnTimer?.cancel();
     _lastEffectClearTimer?.cancel();
+    _autoSaveTimer?.cancel();
+    save();
     super.dispose();
   }
 }

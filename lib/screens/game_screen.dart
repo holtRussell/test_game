@@ -24,9 +24,11 @@ class GameScreen extends StatelessWidget {
         builder: (context, _) {
           final points = gameState.points;
           final perSecond = gameState.totalProductionPerSecond;
-          final frenzyActive = gameState.frenzyExpiresAt != null &&
+          final frenzyActive =
+              gameState.frenzyExpiresAt != null &&
               DateTime.now().isBefore(gameState.frenzyExpiresAt!);
-          final clickFrenzyActive = gameState.clickFrenzyExpiresAt != null &&
+          final clickFrenzyActive =
+              gameState.clickFrenzyExpiresAt != null &&
               DateTime.now().isBefore(gameState.clickFrenzyExpiresAt!);
           return LayoutBuilder(
             builder: (context, constraints) {
@@ -40,14 +42,16 @@ class GameScreen extends StatelessWidget {
                           children: [
                             Text(
                               _formatPoints(points),
-                              style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                  ),
+                              style: Theme.of(context).textTheme.headlineLarge
+                                  ?.copyWith(fontWeight: FontWeight.bold),
                             ),
                             Text(
                               '${_formatPoints(perSecond)} / sec',
-                              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                                    color: Theme.of(context).colorScheme.primary,
+                              style: Theme.of(context).textTheme.bodyLarge
+                                  ?.copyWith(
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.primary,
                                   ),
                             ),
                             if (gameState.lastEffectName != null)
@@ -55,7 +59,8 @@ class GameScreen extends StatelessWidget {
                                 padding: const EdgeInsets.only(top: 8),
                                 child: Text(
                                   gameState.lastEffectName!,
-                                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                  style: Theme.of(context).textTheme.titleMedium
+                                      ?.copyWith(
                                         color: Colors.amber.shade700,
                                         fontWeight: FontWeight.bold,
                                       ),
@@ -72,11 +77,13 @@ class GameScreen extends StatelessWidget {
                                         label: 'Frenzy',
                                         expiresAt: gameState.frenzyExpiresAt!,
                                       ),
-                                    if (frenzyActive && clickFrenzyActive) const SizedBox(width: 8),
+                                    if (frenzyActive && clickFrenzyActive)
+                                      const SizedBox(width: 8),
                                     if (clickFrenzyActive)
                                       _EffectChip(
                                         label: 'Click frenzy',
-                                        expiresAt: gameState.clickFrenzyExpiresAt!,
+                                        expiresAt:
+                                            gameState.clickFrenzyExpiresAt!,
                                       ),
                                   ],
                                 ),
@@ -87,9 +94,12 @@ class GameScreen extends StatelessWidget {
                       Expanded(
                         child: LayoutBuilder(
                           builder: (context, constraints) {
-                            final cursorType = BuildingType.all
-                                .firstWhere((b) => b.id == 'cursor');
-                            final cursorCount = gameState.buildingCount(cursorType);
+                            final cursorType = BuildingType.all.firstWhere(
+                              (b) => b.id == 'cursor',
+                            );
+                            final cursorCount = gameState.buildingCount(
+                              cursorType,
+                            );
                             final centerX = constraints.maxWidth / 2;
                             final centerY = constraints.maxHeight / 2;
                             const cursorSize = 28.0;
@@ -114,10 +124,15 @@ class GameScreen extends StatelessWidget {
                                       height: 160,
                                       decoration: BoxDecoration(
                                         shape: BoxShape.circle,
-                                        color: Theme.of(context).colorScheme.primaryContainer,
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.primaryContainer,
                                         boxShadow: [
                                           BoxShadow(
-                                            color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.2),
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .shadow
+                                                .withValues(alpha: 0.2),
                                             blurRadius: 8,
                                             offset: const Offset(0, 4),
                                           ),
@@ -126,7 +141,9 @@ class GameScreen extends StatelessWidget {
                                       child: Icon(
                                         Icons.diamond_sharp,
                                         size: 80,
-                                        color: Theme.of(context).colorScheme.onPrimaryContainer,
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.onPrimaryContainer,
                                       ),
                                     ),
                                   ),
@@ -154,7 +171,10 @@ class GameScreen extends StatelessWidget {
                       const Divider(height: 1),
                       const Padding(
                         padding: EdgeInsets.symmetric(vertical: 8),
-                        child: Text('Shop', style: TextStyle(fontWeight: FontWeight.bold)),
+                        child: Text(
+                          'Shop',
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
                       ),
                       Expanded(
                         flex: 1,
@@ -166,8 +186,12 @@ class GameScreen extends StatelessWidget {
                   ),
                   if (gameState.bonusCookieVisible)
                     Positioned(
-                      left: gameState.bonusCookieFractionX * (constraints.maxWidth - _bonusCookieSize),
-                      top: gameState.bonusCookieFractionY * (constraints.maxHeight - _bonusCookieSize - 100),
+                      left:
+                          gameState.bonusCookieFractionX *
+                          (constraints.maxWidth - _bonusCookieSize),
+                      top:
+                          gameState.bonusCookieFractionY *
+                          (constraints.maxHeight - _bonusCookieSize - 100),
                       child: GestureDetector(
                         onTap: () => gameState.onBonusCookieTapped(),
                         child: Container(
@@ -216,7 +240,7 @@ class GameScreen extends StatelessWidget {
     if (n >= 1e12) return '${(n / 1e12).toStringAsFixed(1)}T';
     if (n >= 1e9) return '${(n / 1e9).toStringAsFixed(1)}B';
     if (n >= 1e6) return '${(n / 1e6).toStringAsFixed(1)}M';
-    if (n >= 1e3) return '${(n / 1e3).toStringAsFixed(1)}K';
+    if (n >= 1e3) return '${(n / 1e3).toStringAsFixed(2)}K';
     return n >= 1 ? n.toStringAsFixed(0) : n.toStringAsFixed(1);
   }
 }

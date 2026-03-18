@@ -49,7 +49,9 @@ class _ShopListState extends State<ShopList> {
             final count = widget.gameState.buildingCount(type);
             final nextCost = widget.gameState.costOfNext(type);
             final isOwned = count >= 1;
-            final mutedColor = theme.colorScheme.onSurface.withValues(alpha: 0.5);
+            final mutedColor = theme.colorScheme.onSurface.withValues(
+              alpha: 0.5,
+            );
             return Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: Material(
@@ -100,21 +102,23 @@ class _ShopListState extends State<ShopList> {
                                   children: [
                                     Text(
                                       type.displayName,
-                                      style: theme.textTheme.titleMedium?.copyWith(
-                                        fontWeight: FontWeight.w600,
-                                        color: isOwned
-                                            ? null
-                                            : mutedColor,
-                                      ),
+                                      style: theme.textTheme.titleMedium
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w600,
+                                            color: isOwned ? null : mutedColor,
+                                          ),
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
                                       'Owned: $count · Next: ${_formatPoints(nextCost)}',
-                                      style: theme.textTheme.bodySmall?.copyWith(
-                                        color: isOwned
-                                            ? theme.colorScheme.onSurfaceVariant
-                                            : mutedColor,
-                                      ),
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(
+                                            color: isOwned
+                                                ? theme
+                                                      .colorScheme
+                                                      .onSurfaceVariant
+                                                : mutedColor,
+                                          ),
                                     ),
                                   ],
                                 ),
@@ -169,8 +173,9 @@ class _BuildingDetailContent extends StatelessWidget {
         final count = gameState.buildingCount(buildingType);
         final totalFromType = gameState.productionFromBuilding(buildingType);
         final totalPps = gameState.totalProductionPerSecond;
-        final shareOfTotal =
-            totalPps > 0 ? (totalFromType / totalPps * 100) : 0.0;
+        final shareOfTotal = totalPps > 0
+            ? (totalFromType / totalPps * 100)
+            : 0.0;
         final nextCost = gameState.costOfNext(buildingType);
         final canAfford = gameState.canAfford(buildingType);
         final unlocked = gameState.isUnlocked(buildingType);
@@ -179,7 +184,10 @@ class _BuildingDetailContent extends StatelessWidget {
             .where((u) => gameState.hasUpgrade(u.id))
             .toList();
         final availableUpgrades = upgradesForBuilding
-            .where((u) => !gameState.hasUpgrade(u.id) && gameState.isUpgradeUnlocked(u))
+            .where(
+              (u) =>
+                  !gameState.hasUpgrade(u.id) && gameState.isUpgradeUnlocked(u),
+            )
             .toList();
 
         return Column(
@@ -221,9 +229,9 @@ class _BuildingDetailContent extends StatelessWidget {
                   child: Text(
                     u.description,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(context).colorScheme.primary,
-                          fontStyle: FontStyle.italic,
-                        ),
+                      color: Theme.of(context).colorScheme.primary,
+                      fontStyle: FontStyle.italic,
+                    ),
                   ),
                 ),
               ),
@@ -232,9 +240,9 @@ class _BuildingDetailContent extends StatelessWidget {
               const SizedBox(height: 12),
               Text(
                 'Level Up',
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 8),
               ...availableUpgrades.map(
@@ -263,15 +271,12 @@ class _BuildingDetailContent extends StatelessWidget {
             const SizedBox(height: 16),
             Text(
               'Statistics',
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+              style: Theme.of(
+                context,
+              ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
-            _StatRow(
-              label: 'Owned',
-              value: '$count',
-            ),
+            _StatRow(label: 'Owned', value: '$count'),
             _StatRow(
               label: 'Production per unit',
               value: count > 0
@@ -286,10 +291,7 @@ class _BuildingDetailContent extends StatelessWidget {
               label: 'Share of total production',
               value: totalPps > 0 ? '${shareOfTotal.toStringAsFixed(1)}%' : '—',
             ),
-            _StatRow(
-              label: 'Next purchase',
-              value: formatPoints(nextCost),
-            ),
+            _StatRow(label: 'Next purchase', value: formatPoints(nextCost)),
             if (unlocked) ...[
               const SizedBox(height: 12),
               FilledButton.icon(
@@ -312,8 +314,8 @@ class _BuildingDetailContent extends StatelessWidget {
                 child: Text(
                   'Unlock by owning one of the previous building type.',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ),
           ],
@@ -341,16 +343,16 @@ class _StatRow extends StatelessWidget {
             child: Text(
               label,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
           const SizedBox(width: 16),
           Text(
             value,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
             textAlign: TextAlign.right,
           ),
         ],

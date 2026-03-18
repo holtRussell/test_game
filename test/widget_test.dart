@@ -1,30 +1,26 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:test_game/main.dart';
+import 'package:test_game/game/game_state.dart';
+import 'package:test_game/game/building_type.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  test('GameState initializes with zero points', () {
+    final gameState = GameState();
+    expect(gameState.points, 0);
+    gameState.dispose();
+  });
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+  test('GameState tap increments points', () {
+    final gameState = GameState();
+    final initialPoints = gameState.points;
+    gameState.tap();
+    expect(gameState.points, greaterThan(initialPoints));
+    gameState.dispose();
+  });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
-
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+  test('GameState building count starts at zero', () {
+    final gameState = GameState();
+    expect(gameState.buildingCount(BuildingType.all.first), 0);
+    gameState.dispose();
   });
 }
