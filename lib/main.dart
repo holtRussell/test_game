@@ -2,12 +2,15 @@ import 'package:flutter/material.dart';
 
 import 'game/game_persistence.dart';
 import 'game/game_state.dart';
+import 'game/sound_manager.dart';
 import 'screens/game_screen.dart';
 
 late GamePersistence gamePersistence;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  await SoundManager.instance.init();
 
   gamePersistence = GamePersistence();
   await gamePersistence.init();

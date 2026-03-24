@@ -54,6 +54,10 @@ class GameState extends ChangeNotifier {
   String? _lastEffectName; // Shown briefly in UI after clicking bonus cookie
   Timer? _lastEffectClearTimer;
 
+  // Purchase and unlock events for animations
+  final Map<String, DateTime> _recentlyPurchased = {};
+  final Map<String, DateTime> _recentlyUnlocked = {};
+
   bool get bonusCookieVisible => _bonusCookieVisible;
   double get bonusCookieFractionX => _bonusCookieFractionX;
   double get bonusCookieFractionY => _bonusCookieFractionY;
@@ -79,6 +83,20 @@ class GameState extends ChangeNotifier {
   DateTime? get frenzyExpiresAt => _frenzyExpiresAt;
   DateTime? get clickFrenzyExpiresAt => _clickFrenzyExpiresAt;
   String? get lastEffectName => _lastEffectName;
+
+  bool wasRecentlyPurchased(String buildingId) {
+    final purchaseTime = _recentlyPurchased[buildingId];
+    if (purchaseTime == null) return false;
+    return DateTime.now().difference(purchaseTime) <
+        const Duration(milliseconds: 400);
+  }
+
+  bool wasRecentlyUnlocked(String buildingId) {
+    final unlockTime = _recentlyUnlocked[buildingId];
+    if (unlockTime == null) return false;
+    return DateTime.now().difference(unlockTime) <
+        const Duration(milliseconds: 800);
+  }
 
   double get points => _points;
 
@@ -283,6 +301,20 @@ class GameState extends ChangeNotifier {
     final cost = costOfNext(type);
     _points -= cost;
     _buildingCounts[type] = (buildingCount(type) + 1);
+
+    // Track purchase for flash animation (individual timestamp per building)
+    _recentlyPurchased[type.id] = DateTime.now();
+
+    // Check if this purchase unlocks a new building
+    final nextIndex = BuildingType.all.indexOf(type) + 1;
+    if (nextIndex < BuildingType.all.length) {
+      final nextBuilding = BuildingType.all[nextIndex];
+      final willUnlock = !isUnlocked(nextBuilding) && buildingCount(type) == 1;
+      if (willUnlock) {
+        _recentlyUnlocked[nextBuilding.id] = DateTime.now();
+      }
+    }
+
     notifyListeners();
   }
 
